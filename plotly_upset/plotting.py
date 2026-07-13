@@ -25,6 +25,7 @@ def plot_upset(
     marginal_data: list = [],
     marginal_title: list = [],
     marginal_y: bool = False,
+    max_intersections: int = None,
 ):
     # Error Handling
     df_columns = [df.columns for df in dataframes]
@@ -129,29 +130,33 @@ def plot_upset(
 
     plot_range_primary_y = -1 # for Intersection plot
 
-    string_repr, _ = possible_intersections(len(sets))
+    if max_intersections is None:
+        string_repr, _ = possible_intersections(len(sets))
+    else:
+        string_repr = None
     
     for i, df in enumerate(dataframes):
-        int_ss = np.array(intersecting_set_size(df))
+        if max_intersections is None:
+            int_ss = np.array(intersecting_set_size(df))
+        else:
+            string_repr, int_ss, intersection_indices = top_intersections(
+                df,
+                max_intersections
+            )
+
         ind_ss = np.array(individual_set_size(df))
-        t, f, edges = get_nodes_and_edges(n_sets=len(sets))
+        if max_intersections is None:
+            t, f, edges = get_nodes_and_edges(n_sets=len(sets))
+        else:
+            t, f, edges = get_nodes_and_edges_from_indices(
+                n_sets=len(sets),
+                indices=intersection_indices
+            )
 
         plot_range_primary_y = plot_range_primary_y if max(int_ss) <= plot_range_primary_y else max(int_ss)
 
         if sorted_x is not None:
-            a, b, c = int_ss, string_repr, np.arange(0, 2 ** len(sets))
-            order = False if sorted_x.lower() == "a" or sorted_x.lower() == "ascending" else True
-            sorted_list = sorted(zip(a, b, c), reverse=order)
-            transposed = np.array(sorted_list).T
-
-            a, b, c = transposed
-
-            int_ss, string_repr, _sorted_sequence = a.astype(int), b, c.astype(int)
-
-            t, f, edges = get_sorted_nodes_and_edges(
-                t=t, f=f, edges=edges,
-                sorted_sequence=_sorted_sequence
-            )
+            pass
 
         if sorted_y is not None:
             a, b = ind_ss, sets
@@ -169,6 +174,19 @@ def plot_upset(
             t, f, edges = get_nonzero_nodes_and_edges(
                 t=t, f=f, edges=edges,
                 nonzero_indices=nonzero_indices
+            )
+
+        if max_intersections is not None:
+            order = np.argsort(int_ss)[::-1][:max_intersections]
+
+            int_ss = int_ss[order]
+            string_repr = np.array(string_repr)[order]
+
+            t, f, edges = get_nonzero_nodes_and_edges(
+                t=t,
+                f=f,
+                edges=edges,
+                nonzero_indices=order
             )
 
         plot_range_x = len(int_ss)

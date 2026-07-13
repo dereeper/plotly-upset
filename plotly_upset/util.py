@@ -193,3 +193,88 @@ def get_yaxis_marginal_data(df, marginal_data, sets: list = None):
             y.append(v)
 
     return x, y
+
+def top_intersections(df: pd.DataFrame, n=30):
+    """
+    Compute only observed intersections and return the n most frequent ones.
+    """
+
+    # On regroupe les profils identiques
+    counts = (
+        df.astype(bool)
+        .groupby(list(df.columns))
+        .size()
+        .reset_index(name="size")
+    )
+
+    # Tri décroissant
+    counts = (
+        counts
+        .sort_values("size", ascending=False)
+        .head(n)
+        .reset_index(drop=True)
+    )
+
+    # Conversion en labels UpSet
+    string_repr = [
+        "".join(["1" if x else "0" for x in row[:-1]])
+        for row in counts.values
+    ]
+
+    int_ss = counts["size"].values
+
+    # Indices des intersections dans l'ancien espace 0..2^n
+    indices = []
+
+    for s in string_repr:
+        indices.append(int(s, 2))
+
+    return (
+        np.array(string_repr),
+        np.array(int_ss),
+        np.array(indices)
+    )
+
+def get_nodes_and_edges_from_indices(n_sets: int, indices):
+
+    patterns = np.array([
+        np.fromiter(
+            np.binary_repr(i, width=n_sets),
+            dtype=int
+        )
+        for i in indices
+    ])
+
+    n = len(patterns)
+
+    xt = []
+    yt = []
+    xf = []
+    yf = []
+    edges = []
+
+    for idx, pattern in enumerate(patterns):
+
+        true_pos = np.where(pattern == 1)[0]
+        false_pos = np.where(pattern == 0)[0]
+
+        xt.append(np.array([idx]*len(true_pos)))
+        yt.append(true_pos)
+
+        xf.append(np.array([idx]*len(false_pos)))
+        yf.append(false_pos)
+
+        if len(true_pos) > 1:
+            for y1, y2 in zip(true_pos[:-1], true_pos[1:]):
+                edges.append([
+                    [idx, y1],
+                    [idx, y2]
+                ])
+
+    return (
+        (np.array(xt, dtype=object),
+         np.array(yt, dtype=object)),
+        (np.array(xf, dtype=object),
+         np.array(yf, dtype=object)),
+        edges
+    )
