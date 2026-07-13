@@ -200,6 +200,8 @@ def plot_upset(
                 texttemplate='%{text:}', textposition='outside', textfont_size=12, textangle=-90, cliponaxis=False,
                 legendgroup=legendgroups[i],
                 name=legendgroups[i],
+                customdata=np.array(string_repr).reshape(-1,1),
+                hovertemplate="%{y}",
                 marker_color=marker_colors[i] if marker_colors != None else fig.layout['template']['layout']['colorway'][i],
                 marker_line=dict(width=0.),
                 showlegend=False,
