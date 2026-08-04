@@ -15,8 +15,8 @@ def plot_upset(
     exclude_zeros: bool = False,
     sorted_x: str = None,
     sorted_y: str = None,
-    row_heights: list = [0.7, 0.3],
-    column_widths: list = [0.4, 0.6],
+    row_heights: list = [0.5, 0.5],
+    column_widths: list = [0.5, 0.5],
     vertical_spacing: float = 0.05,
     horizontal_spacing: float = 0.125,
     marker_size: int = 12,
@@ -65,6 +65,14 @@ def plot_upset(
         sets = set_names
     else:
         sets = df.columns
+
+    # Dynamic row heights according to the number of sets
+    n_sets = len(sets)
+
+    matrix_fraction = min(0.65, max(0.20, n_sets * 0.02))
+    bar_fraction = 1.0 - matrix_fraction
+
+    row_heights = [bar_fraction, matrix_fraction]
 
     # <- Base Co-ordinates ->
     # Empty Space
@@ -469,6 +477,7 @@ def plot_upset(
         side='left',
         showline=True,
         showgrid=False,
+        range=[len(sets)-0.5, -0.5],
         showticklabels=True,
         linecolor='#000000',
         ticks='outside',
@@ -501,6 +510,7 @@ def plot_upset(
         automargin=True, # <>
     )
 
+
     fig.update_layout(
         uniformtext_minsize=12,
         uniformtext_mode='show',
@@ -522,5 +532,6 @@ def plot_upset(
         hovermode='closest',
         font_color="black",
     )
+
 
     return fig
